@@ -1,0 +1,339 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:12px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-info{background:#E6F1FB;color:#0C447C}
+.badge-success{background:#EAF3DE;color:#27500A}
+.badge-warn{background:#FAEEDA;color:#633806}
+.badge-danger{background:#FCEBEB;color:#791F1F}
+.step-dots{display:flex;gap:6px;align-items:center;margin-bottom:16px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--color-border-tertiary)}
+.dot.done{background:#639922}
+.dot.active{background:#378ADD;width:10px;height:10px}
+.prog-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:16px}
+.prog-fill{height:100%;background:#378ADD;border-radius:2px;transition:width .4s}
+.phase-label{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.mol-name{font-size:22px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.mol-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:14px}
+.q-text{font-size:14px;color:var(--color-text-primary);margin-bottom:10px;line-height:1.5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.opt-btn{background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 14px;font-size:13px;cursor:pointer;text-align:left;color:var(--color-text-primary);transition:all .15s}
+.opt-btn:hover:not(:disabled){border-color:var(--color-border-primary);background:var(--color-background-primary)}
+.opt-btn.correct{background:#EAF3DE;border-color:#3B6D11;color:#27500A}
+.opt-btn.wrong{background:#FCEBEB;border-color:#A32D2D;color:#791F1F}
+.opt-btn.reveal{background:#E6F1FB;border-color:#185FA5;color:#0C447C}
+.feedback{font-size:13px;line-height:1.5;padding:10px 12px;border-radius:var(--border-radius-md);margin-bottom:10px}
+.fb-ok{background:#EAF3DE;color:#27500A;border-left:2px solid #3B6D11}
+.fb-no{background:#FCEBEB;color:#791F1F;border-left:2px solid #A32D2D}
+.btn-next{width:100%;padding:10px;background:var(--color-text-primary);color:var(--color-background-primary);border:none;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;margin-top:6px}
+.btn-next:hover{opacity:.85}
+.canvas-bg{background:var(--color-background-secondary);border-radius:var(--border-radius-md);display:flex;align-items:center;justify-content:center;padding:8px;margin-bottom:10px}
+canvas{border-radius:6px}
+.hint-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.hint-chip{font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;padding:3px 8px}
+.score-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;width:80px;height:80px;border-radius:50%;border:3px solid #378ADD;margin:0 auto 16px}
+.score-num{font-size:24px;font-weight:500;color:#185FA5}
+.score-lbl{font-size:11px;color:var(--color-text-secondary)}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.summary-cell{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center}
+.summary-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.summary-key{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.btn-restart{background:transparent;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px 20px;font-size:14px;cursor:pointer;color:var(--color-text-primary)}
+.btn-restart:hover{background:var(--color-background-secondary)}
+.mol-badge{font-size:11px;padding:2px 8px}
+.lewis-hint{font-size:12px;color:var(--color-text-secondary);margin-bottom:8px}
+</style>
+
+<h2 class="sr-only">Ejercicio interactivo de estructuras de Lewis y polaridad molecular</h2>
+
+<div style="padding:1rem 0" id="app"></div>
+
+<script>
+const MOLS = [
+  {
+    id:'H2O', name:'Agua', formula:'H₂O',
+    context:'El agua es el disolvente universal. Tiene 2 enlaces O-H y 2 pares solitarios en el oxígeno.',
+    hints:['O tiene 6 electrones de valencia','H necesita 2 electrones para completarse','Total: 8 electrones de valencia'],
+    draw:{
+      atoms:[{el:'O',x:200,y:130},{el:'H',x:100,y:205},{el:'H',x:300,y:205}],
+      bonds:[{a:0,b:1,o:1},{a:0,b:2,o:1}],
+      lp:[{a:0,n:2}]
+    },
+    questions:[
+      {phase:'Lewis',q:'¿Cuántos electrones de valencia tiene el agua en total?',opts:['6','8','10','4'],ans:1,exp:'O aporta 6 e⁻ y cada H aporta 1 e⁻ → 6 + 1 + 1 = 8 electrones de valencia.'},
+      {phase:'Lewis',q:'¿Cuántos pares solitarios tiene el oxígeno en la estructura de Lewis del agua?',opts:['0 pares','1 par','2 pares','3 pares'],ans:2,exp:'Tras formar 2 enlaces O-H (2×2 e⁻ compartidos), el O conserva 4 e⁻ no enlazantes = 2 pares solitarios.'},
+      {phase:'Geometría',q:'¿Qué geometría molecular tiene el agua?',opts:['Lineal','Trigonal plana','Angular (doblada)','Tetraédrica'],ans:2,exp:'Los 2 pares solitarios del O repelen los enlaces H-O-H reduciéndolo a 104.5°. La geometría electrónica es tetraédrica, pero la molecular es angular.'},
+      {phase:'Polaridad',q:'¿Es el agua una molécula polar o apolar?',opts:['Apolar, los enlaces se anulan','Polar, los dipolos no se anulan','Apolar, el oxígeno es simétrico','Polar, no tiene electrones'],ans:1,exp:'Los dos enlaces O-H son polares (Δχ ≈ 1.4) y forman un ángulo de 104.5°. Los vectores dipolares apuntan hacia el O → resultante neta ≠ 0 → polar (μ ≈ 1.85 D).'}
+    ]
+  },
+  {
+    id:'CO2', name:'Dióxido de carbono', formula:'CO₂',
+    context:'Gas responsable del efecto invernadero. Tiene 2 dobles enlaces C=O y pares solitarios en cada oxígeno.',
+    hints:['C tiene 4 e⁻ de valencia','O tiene 6 e⁻ de valencia','Total: 4+6+6 = 16 e⁻ de valencia','Se forman 2 dobles enlaces'],
+    draw:{
+      atoms:[{el:'C',x:200,y:130},{el:'O',x:80,y:130},{el:'O',x:320,y:130}],
+      bonds:[{a:0,b:1,o:2},{a:0,b:2,o:2}],
+      lp:[{a:1,n:2},{a:2,n:2}]
+    },
+    questions:[
+      {phase:'Lewis',q:'¿Qué tipo de enlace une el carbono con cada oxígeno en el CO₂?',opts:['Enlace simple','Doble enlace','Triple enlace','Enlace iónico'],ans:1,exp:'Para que todos los átomos cumplan la regla del octeto con 16 e⁻ totales, se necesitan 2 dobles enlaces C=O. Cada O aporta 2 pares de electrones.'},
+      {phase:'Lewis',q:'¿Cuántos pares solitarios tiene cada oxígeno en el CO₂?',opts:['0 pares','1 par','2 pares','3 pares'],ans:2,exp:'Cada O forma un doble enlace (4 e⁻ compartidos) y conserva 4 e⁻ no enlazantes = 2 pares solitarios por oxígeno.'},
+      {phase:'Geometría',q:'¿Cuál es la geometría del CO₂?',opts:['Angular','Lineal','Trigonal plana','Piramidal'],ans:1,exp:'El C tiene 2 grupos enlazantes y ningún par solitario → repulsión mínima en línea recta. Ángulo O=C=O = 180°. Geometría lineal.'},
+      {phase:'Polaridad',q:'¿Por qué el CO₂ es apolar a pesar de tener enlaces C=O polares?',opts:['Porque el C no es electronegativo','Porque los enlaces son iguales','Los dos dipolos C=O son iguales y opuestos: se anulan','Porque es un gas'],ans:2,exp:'Los dos momentos dipolares C=O (Δχ ≈ 1.0) apuntan en sentidos contrarios a lo largo del mismo eje. Se cancelan exactamente → μ = 0 D, molécula apolar.'}
+    ]
+  },
+  {
+    id:'NH3', name:'Amoníaco', formula:'NH₃',
+    context:'Base débil con olor característico. El nitrógeno forma 3 enlaces N-H y conserva un par solitario.',
+    hints:['N tiene 5 e⁻ de valencia','H necesita 1 e⁻ más para completarse','Total: 5+1+1+1 = 8 e⁻'],
+    draw:{
+      atoms:[{el:'N',x:200,y:105},{el:'H',x:95,y:210},{el:'H',x:200,y:230},{el:'H',x:305,y:210}],
+      bonds:[{a:0,b:1,o:1},{a:0,b:2,o:1},{a:0,b:3,o:1}],
+      lp:[{a:0,n:1}]
+    },
+    questions:[
+      {phase:'Lewis',q:'¿Cuántos pares solitarios tiene el nitrógeno en el NH₃?',opts:['0','1 par','2 pares','3 pares'],ans:1,exp:'El N tiene 5 e⁻ de valencia. Forma 3 enlaces N-H (usa 3 e⁻). Los 2 e⁻ restantes forman 1 par solitario en el N.'},
+      {phase:'Lewis',q:'¿Cuántos electrones de valencia totales tiene el NH₃?',opts:['6','8','10','12'],ans:1,exp:'N aporta 5 e⁻ y cada uno de los 3 H aporta 1 e⁻ → 5 + 3 = 8 electrones de valencia totales.'},
+      {phase:'Geometría',q:'¿Qué geometría molecular tiene el NH₃?',opts:['Trigonal plana','Tetraédrica','Pirámide trigonal','Lineal'],ans:2,exp:'El N tiene 4 grupos de electrones (3 enlaces + 1 par solitario) → geometría electrónica tetraédrica. Pero la molecular (solo los átomos) es pirámide trigonal. Ángulo H-N-H ≈ 107°.'},
+      {phase:'Polaridad',q:'¿El NH₃ es polar o apolar?',opts:['Apolar, tiene simetría C3','Polar, el par solitario genera asimetría','Apolar, los H son simétricos','Polar, porque N es un metal'],ans:1,exp:'El par solitario del N tiene dipolo propio y no se cancela con los tres enlaces N-H. La resultante vectorial es neta → molécula polar (μ ≈ 1.46 D).'}
+    ]
+  },
+  {
+    id:'CH4', name:'Metano', formula:'CH₄',
+    context:'Gas natural principal. El carbono forma 4 enlaces C-H sin pares solitarios, con geometría tetraédrica perfecta.',
+    hints:['C tiene 4 e⁻ de valencia','Cada H aporta 1 e⁻','Total: 4+4×1 = 8 e⁻'],
+    draw:{
+      atoms:[{el:'C',x:200,y:130},{el:'H',x:105,y:65},{el:'H',x:295,y:65},{el:'H',x:105,y:200},{el:'H',x:295,y:200}],
+      bonds:[{a:0,b:1,o:1},{a:0,b:2,o:1},{a:0,b:3,o:1},{a:0,b:4,o:1}],
+      lp:[]
+    },
+    questions:[
+      {phase:'Lewis',q:'¿Cuántos pares solitarios tiene el carbono en el CH₄?',opts:['0 pares','1 par','2 pares','4 pares'],ans:0,exp:'El C tiene 4 e⁻ de valencia y forma exactamente 4 enlaces C-H. Todos sus electrones están en enlaces → 0 pares solitarios.'},
+      {phase:'Lewis',q:'¿Cuántos electrones comparte el C con todos los H en el CH₄?',opts:['4','6','8','10'],ans:2,exp:'Cada enlace C-H comparte 2 e⁻. Con 4 enlaces: 4 × 2 = 8 electrones compartidos en total.'},
+      {phase:'Geometría',q:'¿Cuál es la geometría del CH₄?',opts:['Cuadrada plana','Trigonal plana','Piramidal','Tetraédrica'],ans:3,exp:'4 grupos enlazantes y 0 pares solitarios → repulsiones iguales en los 4 vértices de un tetraedro. Ángulo H-C-H = 109.5°. Geometría tetraédrica.'},
+      {phase:'Polaridad',q:'¿El CH₄ es polar o apolar?',opts:['Polar, los 4 enlaces C-H son polares','Apolar, los 4 dipolos C-H se anulan por simetría','Polar, el C es electronegativo','Apolar, porque es un gas'],ans:1,exp:'Los 4 enlaces C-H tienen una pequeña diferencia de electronegatividad (Δχ ≈ 0.4), pero la geometría tetraédrica perfecta hace que los 4 vectores dipolares se anulen. μ = 0 D → apolar.'}
+    ]
+  },
+  {
+    id:'BF3', name:'Trifluoruro de boro', formula:'BF₃',
+    context:'Molécula con el boro como excepción a la regla del octeto: solo alcanza 6 e⁻ en su capa de valencia.',
+    hints:['B tiene 3 e⁻ de valencia (excepción al octeto)','F tiene 7 e⁻ de valencia','Total: 3 + 3×7 = 24 e⁻'],
+    draw:{
+      atoms:[{el:'B',x:200,y:130},{el:'F',x:200,y:20},{el:'F',x:105,y:200},{el:'F',x:295,y:200}],
+      bonds:[{a:0,b:1,o:1},{a:0,b:2,o:1},{a:0,b:3,o:1}],
+      lp:[{a:1,n:3},{a:2,n:3},{a:3,n:3}]
+    },
+    questions:[
+      {phase:'Lewis',q:'¿Cuántos electrones de valencia totales tiene el BF₃?',opts:['18','21','24','27'],ans:2,exp:'B aporta 3 e⁻ y cada F aporta 7 e⁻ → 3 + 3×7 = 24 electrones de valencia.'},
+      {phase:'Lewis',q:'¿Por qué el BF₃ es una excepción a la regla del octeto?',opts:['F tiene demasiados electrones','El B solo tiene 6 e⁻ en su última capa','El B tiene 10 e⁻','Porque F forma dobles enlaces'],ans:1,exp:'El B solo tiene 3 e⁻ de valencia y forma 3 enlaces B-F (6 e⁻ compartidos). Se queda con 6 e⁻ alrededor, no con 8. Es una molécula electrónicamente deficiente.'},
+      {phase:'Geometría',q:'¿Qué geometría tiene el BF₃?',opts:['Piramidal','Angular','Tetraédrica','Trigonal plana'],ans:3,exp:'3 grupos enlazantes y 0 pares solitarios en el B → máxima separación en un plano a 120°. Geometría trigonal plana.'},
+      {phase:'Polaridad',q:'¿El BF₃ es polar o apolar?',opts:['Polar, F es muy electronegativo','Apolar, los tres dipolos B-F se cancelan en el plano','Polar, el B tiene electrones vacíos','Apolar, no tiene dobles enlaces'],ans:1,exp:'Los 3 enlaces B-F son polares (Δχ ≈ 2.0), pero la geometría trigonal plana hace que los tres vectores dipolares apunten a 120° entre sí y se anulen perfectamente. μ = 0 D → apolar.'}
+    ]
+  }
+];
+
+const PHASE_COLORS = {Lewis:'badge-info', Geometría:'badge-warn', Polaridad:'badge-success'};
+
+let molIdx=0, qIdx=0, answered=false, score=0, total=0;
+let molResults=[];
+
+function currentMol(){return MOLS[molIdx];}
+function currentQ(){return currentMol().questions[qIdx];}
+function totalQs(){return MOLS.reduce((s,m)=>s+m.questions.length,0);}
+function doneQs(){
+  let d=0;
+  for(let i=0;i<molIdx;i++) d+=MOLS[i].questions.length;
+  d+=qIdx;
+  return d;
+}
+
+function render(){
+  const app=document.getElementById('app');
+  if(molIdx>=MOLS.length){renderSummary(app);return;}
+  const mol=currentMol();
+  const q=currentQ();
+  const done=doneQs();
+  const tot=totalQs();
+  const prog=Math.round(done/tot*100);
+
+  app.innerHTML=`
+<div class="card">
+  <div class="prog-bar"><div class="prog-fill" style="width:${prog}%"></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="step-dots">${MOLS.map((_,i)=>`<div class="dot ${i<molIdx?'done':i===molIdx?'active':''}"></div>`).join('')}</div>
+    <span style="font-size:12px;color:var(--color-text-secondary)">${done}/${tot} preguntas</span>
+  </div>
+
+  <div class="phase-label">Molécula ${molIdx+1} de ${MOLS.length}</div>
+  <div class="mol-name">${mol.name} <span style="font-weight:400;font-size:16px;color:var(--color-text-secondary)">${mol.formula}</span></div>
+  <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px;line-height:1.5">${mol.context}</p>
+
+  <div class="canvas-bg">
+    <canvas id="lc" width="400" height="255"></canvas>
+  </div>
+  <div class="hint-row">${mol.hints.map(h=>`<span class="hint-chip"><i class="ti ti-bulb" style="font-size:12px;margin-right:3px" aria-hidden="true"></i>${h}</span>`).join('')}</div>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge ${PHASE_COLORS[q.phase]||'badge-info'}">${q.phase}</span>
+    <span style="font-size:12px;color:var(--color-text-secondary)">Pregunta ${qIdx+1} de ${mol.questions.length}</span>
+  </div>
+  <p class="q-text">${q.q}</p>
+  <div class="opts" id="opts">
+    ${q.opts.map((o,i)=>`<button class="opt-btn" onclick="answer(${i})">${o}</button>`).join('')}
+  </div>
+  <div id="feedback" style="display:none"></div>
+  <button id="btn-next" class="btn-next" style="display:none" onclick="next()">
+    ${qIdx<mol.questions.length-1?'Siguiente pregunta →':(molIdx<MOLS.length-1?'Siguiente molécula →':'Ver resultados →')}
+  </button>
+</div>`;
+
+  drawMol(mol.draw);
+}
+
+function drawMol(d){
+  const cv=document.getElementById('lc');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const dark=window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const bondC=dark?'#9c9a92':'#666';
+  const elemC={H:'#c0392b',C:'#2c3e50',N:'#2980b9',O:'#c0392b',F:'#16a085',Cl:'#16a085',P:'#e67e22',S:'#e67e22',B:'#8e44ad'};
+  const bgC=dark?'#1e1e1d':'#fff';
+
+  d.bonds.forEach(b=>{
+    const a1=d.atoms[b.a],a2=d.atoms[b.b];
+    const dx=a2.x-a1.x,dy=a2.y-a1.y,len=Math.sqrt(dx*dx+dy*dy);
+    const nx=-dy/len,ny=dx/len;
+    for(let o=0;o<b.o;o++){
+      const off=(o-(b.o-1)/2)*6;
+      ctx.beginPath();
+      ctx.strokeStyle=b.o>1?'#3B6D11':bondC;
+      ctx.lineWidth=2;
+      ctx.moveTo(a1.x+nx*off,a1.y+ny*off);
+      ctx.lineTo(a2.x+nx*off,a2.y+ny*off);
+      ctx.stroke();
+    }
+  });
+
+  d.lp.forEach(lp=>{
+    const atom=d.atoms[lp.a];
+    const idx=lp.a;
+    let cx=0,cy=0,cnt=0;
+    d.bonds.forEach(b=>{
+      if(b.a===idx){cx+=d.atoms[b.b].x-atom.x;cy+=d.atoms[b.b].y-atom.y;cnt++;}
+      else if(b.b===idx){cx+=d.atoms[b.a].x-atom.x;cy+=d.atoms[b.a].y-atom.y;cnt++;}
+    });
+    const base=cnt>0?Math.atan2(-cy,-cx):Math.PI/2;
+    const sp=Math.PI/(lp.n+0.5);
+    for(let p=0;p<lp.n;p++){
+      const ang=base-(lp.n-1)*sp/2+p*sp;
+      const r=30;
+      const px=atom.x+Math.cos(ang)*r,py=atom.y+Math.sin(ang)*r;
+      [-4,4].forEach(dd=>{
+        ctx.beginPath();
+        ctx.fillStyle='#E24B4A';
+        ctx.arc(px+Math.cos(ang+Math.PI/2)*dd,py+Math.sin(ang+Math.PI/2)*dd,3.5,0,Math.PI*2);
+        ctx.fill();
+      });
+    }
+  });
+
+  d.atoms.forEach(a=>{
+    const r=a.el==='H'?18:26;
+    ctx.beginPath();
+    ctx.fillStyle=bgC;
+    ctx.strokeStyle=elemC[a.el]||'#666';
+    ctx.lineWidth=2.5;
+    ctx.arc(a.x,a.y,r,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle=elemC[a.el]||'#666';
+    ctx.font=`500 ${a.el.length>1?12:14}px var(--font-sans,sans-serif)`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(a.el,a.x,a.y);
+  });
+}
+
+function answer(i){
+  if(answered)return;
+  answered=true;
+  total++;
+  const q=currentQ();
+  const correct=i===q.ans;
+  if(correct)score++;
+
+  const btns=document.querySelectorAll('.opt-btn');
+  btns.forEach((b,j)=>{
+    b.disabled=true;
+    if(j===q.ans)b.classList.add('correct');
+    else if(j===i&&!correct)b.classList.add('wrong');
+  });
+
+  const fb=document.getElementById('feedback');
+  fb.style.display='block';
+  fb.className='feedback '+(correct?'fb-ok':'fb-no');
+  fb.innerHTML=`<strong>${correct?'<i class="ti ti-check" aria-hidden="true"></i> ¡Correcto!':'<i class="ti ti-x" aria-hidden="true"></i> Incorrecto'}</strong> ${q.exp}`;
+
+  document.getElementById('btn-next').style.display='block';
+}
+
+function next(){
+  answered=false;
+  const mol=currentMol();
+  if(qIdx<mol.questions.length-1){qIdx++;render();}
+  else{
+    molResults.push({mol:mol.name,score:score-molResults.reduce((s,r)=>s+r.score,0),total:mol.questions.length});
+    qIdx=0;molIdx++;render();
+  }
+}
+
+function renderSummary(app){
+  const pct=Math.round(score/total*100);
+  const medal=pct>=90?'<i class="ti ti-trophy" style="color:#BA7517;font-size:20px" aria-hidden="true"></i>':
+               pct>=70?'<i class="ti ti-star" style="color:#378ADD;font-size:20px" aria-hidden="true"></i>':
+               '<i class="ti ti-refresh" style="color:#A32D2D;font-size:20px" aria-hidden="true"></i>';
+  const msg=pct>=90?'¡Excelente dominio de las estructuras de Lewis!':
+             pct>=70?'Buen trabajo, ya dominas los conceptos básicos.':
+             'Repasa los conceptos e inténtalo de nuevo.';
+
+  app.innerHTML=`
+<div class="card" style="text-align:center">
+  <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">Ejercicio completado</div>
+  <div class="score-ring"><span class="score-num">${pct}%</span><span class="score-lbl">aciertos</span></div>
+  <div style="font-size:15px;font-weight:500;margin-bottom:4px">${medal} ${msg}</div>
+  <p style="font-size:13px;color:var(--color-text-secondary);margin-top:6px">${score} respuestas correctas de ${total}</p>
+</div>
+
+<div class="card">
+  <div style="font-size:13px;font-weight:500;margin-bottom:12px;color:var(--color-text-secondary)">Resultados por molécula</div>
+  <div style="display:grid;gap:10px">
+    ${MOLS.map((m,i)=>{
+      const r=molResults[i]||{score:0,total:m.questions.length};
+      const p=Math.round(r.score/r.total*100);
+      return `<div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:14px;min-width:100px;color:var(--color-text-primary)">${m.formula}</span>
+        <div style="flex:1;height:6px;background:var(--color-border-tertiary);border-radius:3px">
+          <div style="width:${p}%;height:100%;background:${p>=75?'#639922':p>=50?'#EF9F27':'#E24B4A'};border-radius:3px"></div>
+        </div>
+        <span style="font-size:13px;min-width:36px;text-align:right;color:var(--color-text-secondary)">${r.score}/${r.total}</span>
+      </div>`;
+    }).join('')}
+  </div>
+</div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+  <button class="btn-restart" onclick="restart()"><i class="ti ti-refresh" aria-hidden="true"></i> Repetir ejercicio</button>
+  <button class="btn-next" style="flex:1" onclick="sendPrompt('Explícame qué moléculas me han costado más y cómo puedo reforzar esos conceptos de estructuras de Lewis')">Pedir ayuda con mis errores ↗</button>
+</div>`;
+}
+
+function restart(){
+  molIdx=0;qIdx=0;answered=false;score=0;total=0;molResults=[];render();
+}
+
+render();
+</script>
